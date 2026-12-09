@@ -1,13 +1,14 @@
-"""Fig. 30: GEOID-Flood per-event change in flood-water IoU against event-only (seed means, 3 seeds): test split (74 events) and held-out set (9 events).
-Event selection and seed-averaging identical to summ_geoid.py (events with >1000 flood pixels, all arms present for all 3 seeds)."""
+"""Fig. 30: GEOID-Flood per-event change in flood-water IoU against event-only (seed means over the GEOID_SEEDS seeds, default 5): test split (74 events) and held-out set (9 events).
+Event selection and seed-averaging identical to summ_geoid.py (events with >1000 flood pixels, all arms present for every seed)."""
 import json
 import numpy as np
 import matplotlib.pyplot as plt
 from figstyle_jstars import C, W2, save
 from armcolors import AC
+GSEEDS = range(int(__import__('os').environ.get('GEOID_SEEDS', 5)))   # GEOID seeds 0-4 (seeds 3-4 pre-registered 2026-12-05); GEOID_SEEDS=3 reproduces v15
 
 R = 'results_geoid'; iou = lambda c: c[0] / max(sum(c), 1)
-runs = {i: [json.load(open(f'{R}/geoid_moco_{i}_n212_s{s}.json')) for s in range(3)] for i in ('ev', 'evwc', 'evpre', 'evprem')}
+runs = {i: [json.load(open(f'{R}/geoid_moco_{i}_n212_s{s}.json')) for s in GSEEDS] for i in ('ev', 'evwc', 'evpre', 'evprem')}
 ARMS = {'ev': ('ev', 'base'), 'ev+sup': ('ev', 'sup'), 'evwc': ('evwc', 'base'), 'evpre': ('evpre', 'base'), 'evprem': ('evprem', 'base')}
 cols = {'ev+sup': AC['sup'], 'evwc': AC['wc'], 'evpre': AC['pre'], 'evprem': AC['prem']}
 names = {'ev+sup': 'WC\nsuppr.', 'evwc': 'WC\ncond.', 'evpre': 'pre-\nevent', 'evprem': 'matched\npre-event'}
@@ -23,7 +24,7 @@ for ax, split, ttl in zip(axs, ('test', 'heldout'), ('(a) Test split, 74 events 
             for e, d in r[PEK[split]].items():
                 if d.get(k) is not None:
                     pe.setdefault(e, {}).setdefault(a, []).append(iou(d[k]['flood'])); pe[e]['_tf'] = d['base']['flood'][0] + d['base']['flood'][2]
-    ev_ = [e for e in pe if pe[e]['_tf'] > 1000 and all(len(pe[e].get(a, [])) == 3 for a in ARMS)]
+    ev_ = [e for e in pe if pe[e]['_tf'] > 1000 and all(len(pe[e].get(a, [])) == len(GSEEDS) for a in ARMS)]
     assert len(ev_) == S[split]['n_events'], (len(ev_), split)
     M = {a: np.array([np.mean(pe[e][a]) for e in ev_]) for a in ARMS}
     D = {a: M[a] - M['ev'] for a in ARMS if a != 'ev'}

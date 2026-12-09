@@ -79,23 +79,23 @@
  "geoid_test": {
   "ev+sup": {
    "0.0": {
-    "improved": 71,
-    "worse": 3
+    "improved": 70,
+    "worse": 4
    },
    "0.01": {
     "improved": 57,
     "worse": 0
    },
    "0.024": {
-    "improved": 43,
+    "improved": 44,
     "worse": 0
    },
    "n": 74
   },
   "evwc": {
    "0.0": {
-    "improved": 66,
-    "worse": 8
+    "improved": 67,
+    "worse": 7
    },
    "0.01": {
     "improved": 59,
@@ -103,37 +103,37 @@
    },
    "0.024": {
     "improved": 55,
-    "worse": 1
+    "worse": 0
    },
    "n": 74
   },
   "evrand": {
    "0.0": {
-    "improved": 37,
-    "worse": 37
+    "improved": 33,
+    "worse": 41
    },
    "0.01": {
-    "improved": 27,
-    "worse": 21
+    "improved": 22,
+    "worse": 25
    },
    "0.024": {
-    "improved": 12,
-    "worse": 11
+    "improved": 11,
+    "worse": 9
    },
    "n": 74
   },
   "evpre": {
    "0.0": {
-    "improved": 61,
-    "worse": 13
+    "improved": 63,
+    "worse": 11
    },
    "0.01": {
-    "improved": 56,
-    "worse": 8
+    "improved": 57,
+    "worse": 6
    },
    "0.024": {
-    "improved": 46,
-    "worse": 4
+    "improved": 48,
+    "worse": 2
    },
    "n": 74
   },
@@ -143,41 +143,41 @@
     "worse": 5
    },
    "0.01": {
-    "improved": 32,
-    "worse": 0
+    "improved": 31,
+    "worse": 1
    },
    "0.024": {
-    "improved": 15,
+    "improved": 16,
     "worse": 0
    },
    "n": 74
   },
   "evprem": {
    "0.0": {
-    "improved": 57,
-    "worse": 17
+    "improved": 63,
+    "worse": 11
    },
    "0.01": {
-    "improved": 50,
-    "worse": 10
+    "improved": 53,
+    "worse": 6
    },
    "0.024": {
-    "improved": 48,
-    "worse": 4
+    "improved": 47,
+    "worse": 2
    },
    "n": 74
   },
   "evprem+sup": {
    "0.0": {
-    "improved": 68,
-    "worse": 6
+    "improved": 69,
+    "worse": 5
    },
    "0.01": {
-    "improved": 36,
+    "improved": 35,
     "worse": 1
    },
    "0.024": {
-    "improved": 19,
+    "improved": 18,
     "worse": 0
    },
    "n": 74
@@ -190,57 +190,57 @@
     "worse": 2
    },
    "0.01": {
-    "improved": 27,
+    "improved": 28,
     "worse": 0
    },
    "0.024": {
-    "improved": 21,
+    "improved": 23,
     "worse": 0
    },
    "n": 36
   },
   "evwc": {
    "0.0": {
-    "improved": 32,
-    "worse": 4
+    "improved": 31,
+    "worse": 5
    },
    "0.01": {
     "improved": 30,
     "worse": 1
    },
    "0.024": {
-    "improved": 29,
-    "worse": 1
+    "improved": 27,
+    "worse": 0
    },
    "n": 36
   },
   "evrand": {
    "0.0": {
-    "improved": 21,
-    "worse": 15
+    "improved": 18,
+    "worse": 18
    },
    "0.01": {
-    "improved": 14,
-    "worse": 7
+    "improved": 12,
+    "worse": 8
    },
    "0.024": {
-    "improved": 8,
-    "worse": 4
+    "improved": 7,
+    "worse": 3
    },
    "n": 36
   },
   "evpre": {
    "0.0": {
-    "improved": 30,
-    "worse": 6
+    "improved": 29,
+    "worse": 7
    },
    "0.01": {
     "improved": 28,
-    "worse": 4
+    "worse": 3
    },
    "0.024": {
-    "improved": 26,
-    "worse": 3
+    "improved": 24,
+    "worse": 2
    },
    "n": 36
   },
@@ -251,7 +251,7 @@
    },
    "0.01": {
     "improved": 16,
-    "worse": 0
+    "worse": 1
    },
    "0.024": {
     "improved": 8,
@@ -261,16 +261,16 @@
   },
   "evprem": {
    "0.0": {
-    "improved": 29,
-    "worse": 7
+    "improved": 31,
+    "worse": 5
    },
    "0.01": {
     "improved": 27,
-    "worse": 5
+    "worse": 2
    },
    "0.024": {
-    "improved": 26,
-    "worse": 3
+    "improved": 23,
+    "worse": 2
    },
    "n": 36
   },
@@ -281,7 +281,7 @@
    },
    "0.01": {
     "improved": 18,
-    "worse": 0
+    "worse": 1
    },
    "0.024": {
     "improved": 7,
@@ -297,11 +297,11 @@
     "worse": 0
    },
    "0.01": {
-    "improved": 8,
+    "improved": 7,
     "worse": 0
    },
    "0.024": {
-    "improved": 6,
+    "improved": 5,
     "worse": 0
    },
    "n": 9
@@ -312,7 +312,7 @@
     "worse": 0
    },
    "0.01": {
-    "improved": 8,
+    "improved": 9,
     "worse": 0
    },
    "0.024": {
@@ -323,23 +323,23 @@
   },
   "evrand": {
    "0.0": {
-    "improved": 5,
-    "worse": 4
+    "improved": 6,
+    "worse": 3
    },
    "0.01": {
     "improved": 4,
-    "worse": 3
+    "worse": 0
    },
    "0.024": {
-    "improved": 2,
-    "worse": 1
+    "improved": 3,
+    "worse": 0
    },
    "n": 9
   },
   "evpre": {
    "0.0": {
-    "improved": 8,
-    "worse": 1
+    "improved": 9,
+    "worse": 0
    },
    "0.01": {
     "improved": 8,
@@ -357,22 +357,22 @@
     "worse": 1
    },
    "0.01": {
-    "improved": 4,
+    "improved": 5,
     "worse": 0
    },
    "0.024": {
-    "improved": 3,
+    "improved": 2,
     "worse": 0
    },
    "n": 9
   },
   "evprem": {
    "0.0": {
-    "improved": 8,
-    "worse": 1
+    "improved": 9,
+    "worse": 0
    },
    "0.01": {
-    "improved": 7,
+    "improved": 8,
     "worse": 0
    },
    "0.024": {
@@ -387,7 +387,7 @@
     "worse": 1
    },
    "0.01": {
-    "improved": 4,
+    "improved": 5,
     "worse": 0
    },
    "0.024": {

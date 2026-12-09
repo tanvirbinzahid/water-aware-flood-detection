@@ -4,9 +4,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 from figstyle_jstars import C, W2, save
 from armcolors import AC
+GSEEDS = range(int(__import__('os').environ.get('GEOID_SEEDS', 5)))   # GEOID seeds 0-4 (seeds 3-4 pre-registered 2026-12-05); GEOID_SEEDS=3 reproduces v15
 
 R = 'results_geoid'; S = json.load(open(f'{R}/geoid_summary.json'))
-runs = {i: [json.load(open(f'{R}/geoid_moco_{i}_n212_s{s}.json')) for s in range(3)] for i in ('ev', 'evwc', 'evpre', 'evprem', 'evrand')}
+runs = {i: [json.load(open(f'{R}/geoid_moco_{i}_n212_s{s}.json')) for s in GSEEDS] for i in ('ev', 'evwc', 'evpre', 'evprem', 'evrand')}
 ARMS = [('ev', 'ev', ''), ('ev+sup', 'ev', '_sup'), ('evwc', 'evwc', ''), ('evrand', 'evrand', ''), ('evpre', 'evpre', ''),
         ('evpre+sup', 'evpre', '_sup'), ('evprem', 'evprem', ''), ('evprem+sup', 'evprem', '_sup')]
 col = {'ev': AC['ev'], 'ev+sup': AC['sup'], 'evwc': AC['wc'], 'evrand': AC['wrong'], 'evpre': AC['pre'], 'evpre+sup': AC['pre'],
@@ -15,7 +16,7 @@ lab = {'ev': 'event\nonly', 'ev+sup': 'event\n+ sup.', 'evwc': 'WC\ncond.', 'evr
        'evprem': 'matched\npre-event', 'evprem+sup': 'matched\n+ sup.'}
 fig, axs = plt.subplots(2, 1, figsize=(W2, 5.0), sharey=True)
 rng = np.random.default_rng(0)
-for ax, (split, ttl) in zip(axs, (('test', '(a) Test split (74 events, 38 also in training)'), ('heldout', '(b) Held-out set (unseen events)'))):
+for ax, (split, ttl) in zip(axs, (('test', '(a) Test split (38 events also in training)'), ('heldout', '(b) Held-out set (unseen events)'))):
     for i, (a, inp, suf) in enumerate(ARMS):
         key = split + suf
         v = np.array([r[key]['flood'] for r in runs[inp]])
@@ -28,7 +29,7 @@ for ax, (split, ttl) in zip(axs, (('test', '(a) Test split (74 events, 38 also i
     ax.set_xticks(range(len(ARMS))); ax.set_xticklabels([lab[a[0]] for a in ARMS], fontsize=8)
     ax.set_title(ttl + f', {S[split]["n_events"]} events', loc='left', fontsize=9.2); ax.grid(axis='x', visible=False)
     ax.set_ylim(0, 0.80)
-[a.set_ylabel('pooled flood IoU (mean of 3 seeds)') for a in axs]
+[a.set_ylabel(f'pooled flood IoU (mean of {len(GSEEDS)} seeds)') for a in axs]
 axs[0].text(0.01, 0.97, 'bold k/n: events improved vs. base arm (base = event only;\nfor +sup, the same model without suppression)', transform=axs[0].transAxes, fontsize=8, va='top', color='#333333')
 fig.tight_layout(pad=0.3, w_pad=0.8)
 save(fig, 'fig4')

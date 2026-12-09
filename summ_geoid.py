@@ -8,10 +8,11 @@ import os
 
 import numpy as np
 from scipy import stats
+GSEEDS = range(int(__import__('os').environ.get('GEOID_SEEDS', 5)))   # GEOID seeds 0-4 (seeds 3-4 pre-registered 2026-12-05); GEOID_SEEDS=3 reproduces v15
 
 R = 'results_geoid'; rng = np.random.default_rng(0)
 iou = lambda c: c[0] / max(sum(c), 1)
-runs = {inp: [json.load(open(f'{R}/geoid_moco_{inp}_n212_s{s}.json')) for s in range(3) if os.path.exists(f'{R}/geoid_moco_{inp}_n212_s{s}.json')]
+runs = {inp: [json.load(open(f'{R}/geoid_moco_{inp}_n212_s{s}.json')) for s in GSEEDS if os.path.exists(f'{R}/geoid_moco_{inp}_n212_s{s}.json')]
         for inp in ('ev', 'evwc', 'evpre', 'evprem', 'evrand')}
 ARMS = {'ev': ('ev', ''), 'ev+sup': ('ev', '_sup'), 'evwc': ('evwc', ''), 'evrand': ('evrand', ''), 'evpre': ('evpre', ''),
         'evpre+sup': ('evpre', '_sup'), 'evprem': ('evprem', ''), 'evprem+sup': ('evprem', '_sup')}
@@ -32,7 +33,7 @@ for split in ('test', 'heldout'):
                 if d.get(key) is not None:
                     pe.setdefault(e, {}).setdefault(a, []).append(iou(d[key]['flood']))
                     pe[e]['_tf'] = d['base']['flood'][0] + d['base']['flood'][2]
-    ev_ = [e for e in pe if pe[e]['_tf'] > 1000 and all(len(pe[e].get(a, [])) == 3 for a in ARMS)]
+    ev_ = [e for e in pe if pe[e]['_tf'] > 1000 and all(len(pe[e].get(a, [])) == len(GSEEDS) for a in ARMS)]
     Mx = {a: np.array([np.mean(pe[e][a]) for e in ev_]) for a in ARMS}
     o['n_events'] = len(ev_)
     for a, v in pooled.items():

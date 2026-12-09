@@ -1,11 +1,12 @@
 import json, os
 import numpy as np
 from scipy import stats
+GSEEDS = range(int(__import__('os').environ.get('GEOID_SEEDS', 5)))   # GEOID seeds 0-4 (seeds 3-4 pre-registered 2026-12-05); GEOID_SEEDS=3 reproduces v15
 R='results_geoid'; rng=np.random.default_rng(0)
 tr={s['event_id'] for s in json.load(open('cache_geoid/train/meta.json'))['samples']}
 te={s['event_id'] for s in json.load(open('cache_geoid/test/meta.json'))['samples']}
 iou=lambda c:c[0]/max(sum(c),1)
-runs={i:[json.load(open(f'{R}/geoid_moco_{i}_n212_s{s}.json')) for s in range(3)] for i in ('ev','evwc','evpre','evprem','evrand')}
+runs={i:[json.load(open(f'{R}/geoid_moco_{i}_n212_s{s}.json')) for s in GSEEDS] for i in ('ev','evwc','evpre','evprem','evrand')}
 pe0=set(runs['ev'][0]['per_event'])
 print('test events in meta',len(te),'per_event',len(pe0),'train',len(tr), 'perevent==te',pe0==te)
 unseen=sorted(pe0-tr); shared=sorted(pe0&tr)

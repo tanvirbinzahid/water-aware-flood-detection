@@ -8,6 +8,7 @@ import json
 import os
 
 import numpy as np
+GSEEDS = range(int(__import__('os').environ.get('GEOID_SEEDS', 5)))   # GEOID seeds 0-4 (seeds 3-4 pre-registered 2026-12-05); GEOID_SEEDS=3 reproduces v15
 
 iou = lambda c: c[0] / max(sum(c), 1)
 TAUS = (0.0, 0.01, 0.024)
@@ -43,7 +44,7 @@ OUT['ks_cv'] = counts(Mx, {'ev+sup': 'ev', 'evwc': 'ev', 'evpre': 'ev', 'evprem'
 
 # ---- GEOID-Flood (same event filter as summ_geoid.py: > 1000 flood pixels)
 R = 'results_geoid'
-runs = {inp: [json.load(open(f'{R}/geoid_moco_{inp}_n212_s{s}.json')) for s in range(3)] for inp in ('ev', 'evwc', 'evpre', 'evprem', 'evrand')}
+runs = {inp: [json.load(open(f'{R}/geoid_moco_{inp}_n212_s{s}.json')) for s in GSEEDS] for inp in ('ev', 'evwc', 'evpre', 'evprem', 'evrand')}
 GA = {'ev': ('ev', 'base'), 'ev+sup': ('ev', 'sup'), 'evwc': ('evwc', 'base'), 'evrand': ('evrand', 'base'), 'evpre': ('evpre', 'base'),
       'evpre+sup': ('evpre', 'sup'), 'evprem': ('evprem', 'base'), 'evprem+sup': ('evprem', 'sup')}
 BASE = {a: 'evpre' if a == 'evpre+sup' else 'evprem' if a == 'evprem+sup' else 'ev' for a in GA if a != 'ev'}
@@ -56,7 +57,7 @@ for split, pek in (('test', 'per_event'), ('heldout', 'per_event_heldout')):
                 if d.get(key) is not None:
                     pe.setdefault(e, {}).setdefault(a, []).append(iou(d[key]['flood']))
                     pe[e]['_tf'] = d['base']['flood'][0] + d['base']['flood'][2]
-    ev_ = [e for e in pe if pe[e]['_tf'] > 1000 and all(len(pe[e].get(a, [])) == 3 for a in GA)]
+    ev_ = [e for e in pe if pe[e]['_tf'] > 1000 and all(len(pe[e].get(a, [])) == len(GSEEDS) for a in GA)]
     for name, evs in ((f'geoid_{split}', ev_),) + (((f'geoid_unseen', [e for e in ev_ if e in unseen]),) if split == 'test' else ()):
         Mx = {a: np.array([np.mean(pe[e][a]) for e in evs]) for a in GA}
         OUT[name] = counts(Mx, BASE, [a for a in GA if a != 'ev'], name, evs)
