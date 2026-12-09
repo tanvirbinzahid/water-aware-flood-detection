@@ -66,6 +66,7 @@ Every script, grouped by role. Shared modules are imported by the scripts above 
 - `queue_ks.sh`
 - `queue_cv.sh`
 - `queue_geoid.sh`
+- `queue_geoid_s34.sh`
 - `queue_tgrs.sh`
 - `queue_viz.sh`
 

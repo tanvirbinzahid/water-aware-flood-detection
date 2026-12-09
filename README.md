@@ -32,7 +32,7 @@ water, flood):
 
 1. **Best on average is not the same as most reliable.** Suppression gives the smallest average gain but almost never
    makes an event worse: on the GEOID-Flood test split no event drops by more than 0.01 IoU with suppression, against 2
-   with conditioning, 8 with the raw and 10 with the matched pre-event image (Kuro Siwo cross-validation: 2, 4, 6 and 0
+   with conditioning, 6 with the raw and 6 with the matched pre-event image (Kuro Siwo cross-validation: 2, 4, 6 and 0
    of 43). On the 9 held-out floods, pre-event stacking gives the larger average gain.
 2. **A brightness mismatch explains the pre-event failures on Kuro Siwo.** The raw pre-event image loses on events where
    dry land is more than 3 dB brighter or darker than in the event image. Shifting each event's pre-event image by the
@@ -122,7 +122,7 @@ from `gpu_duty.txt` (default 0.65; write 1.0 for full speed).
 |---|---|---|
 | Kuro Siwo, official split | `queue_ks.sh`; matched pre-event and oracle: `flood_ks.py --inp evprem\|evoracle --init moco --seed S` | `stats_tgrs.py` |
 | Kuro Siwo, 43-event cross-validation | `queue_cv.sh` | `summ_cv.py` |
-| GEOID-Flood | `queue_geoid.sh` (`flood_geoid.py`) | `summ_geoid.py`, `iso_geoid_unseen.py` |
+| GEOID-Flood | `queue_geoid.sh` (seeds 0-2) and `queue_geoid_s34.sh` (seeds 3-4) (`flood_geoid.py`) | `summ_geoid.py`, `iso_geoid_unseen.py` |
 | ImpactMesh-Flood | `flood_im3.py`, `flood_wcin.py` | `eval_sup_means.py` |
 | Location controls, map error, label budget | `queue_tgrs.sh` | `eval_maperr.py`, `summ_tgrs.py` |
 | Brightness matching | `match_select.py`, `ks_preshift.py` | `iso_match_ks.py` |
