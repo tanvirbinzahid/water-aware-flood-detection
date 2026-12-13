@@ -124,6 +124,8 @@ from `gpu_duty.txt` (default 0.65; write 1.0 for full speed).
 | Kuro Siwo, 43-event cross-validation | `queue_cv.sh` | `summ_cv.py` |
 | GEOID-Flood | `queue_geoid.sh` (seeds 0-2) and `queue_geoid_s34.sh` (seeds 3-4) (`flood_geoid.py`) | `summ_geoid.py`, `iso_geoid_unseen.py` |
 | ImpactMesh-Flood | `flood_im3.py`, `flood_wcin.py` | `eval_sup_means.py` |
+| ImpactMesh-Flood, MoCo ResNet-50 (suppression, matched pre-event) | `queue_im_r50sup.sh` (`flood_r50.py --sup [--prem]`; shift: `im_preshift.py`) | `v9_im_r50.py`, `im_r50sup_summary.py` |
+| Classical change-detection baseline (no learning, CPU) | -- | `cd_baseline.py`, `cd_summary.py` |
 | Location controls, map error, label budget | `queue_tgrs.sh` | `eval_maperr.py`, `summ_tgrs.py` |
 | Brightness matching | `match_select.py`, `ks_preshift.py` | `iso_match_ks.py` |
 | Events 1111009 and EMSR273 | -- | `anomaly_diag.py A\|B` |

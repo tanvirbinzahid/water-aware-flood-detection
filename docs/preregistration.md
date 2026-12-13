@@ -1,15 +1,15 @@
 # Pre-registration record
 
-These are the pre-registration entries from the authors' experiment log, copied verbatim. Each entry was written before
-the runs it describes. The log is a plain text file kept by the authors. It is **not** an independent, time-stamped
-registry, so the dates are the authors' own record. Results were appended to the log after each run. Where a hypothesis
+These are the pre-registration entries from the author's experiment log, copied verbatim. Each entry was written before
+the runs it describes. The log is a plain text file kept by the author. It is **not** an independent, time-stamped
+registry, so the dates are the author's own record. Results were appended to the log after each run. Where a hypothesis
 was not supported, the log and the paper report it as such (for example, "Pre-registered hypothesis ... NOT SUPPORTED"
 for explicit differencing).
 
 The only edit is removing one local folder path. Arm names: `ev` event image only, `ev+sup` suppression, `evwc`
 WorldCover conditioning, `evrand` wrong-chip conditioning, `evpre` raw pre-event image, `evprem` matched pre-event image,
 `evoracle` oracle (label-derived) permanent-water channel. G8, TGRS-review round, Phase C and similar labels are the
-authors' internal names for successive rounds of experiments.
+author's internal names for successive rounds of experiments.
 
 ---
 
@@ -118,4 +118,23 @@ authors' internal names for successive rounds of experiments.
       removes drift, evdiff ~ evprem and does not fail on 562/1111002; if it fails like evpre, matching is needed.
   (4) Anomaly diagnosis (1111009 fold 2; GEOID EMSR273) from metadata and pixel statistics only; no causal claim beyond
       what the data show.
+```
+
+```
+2026-12-05 (01:05) PRE-REGISTRATION - GEOID-Flood seeds 3-4 (written before any run; all results reported whatever their sign). Motivation: GEOID has 3 seeds vs 7 on Kuro Siwo; seed-level complementarity tests are not significant. Plan: queue_geoid_s34.sh = queue_geoid.sh with seeds 3 4 only, identical arms (ev [+sup, soft, oracle via --extra_sup], evwc, evpre, evprem, evrand), 212 labels, 2400 steps, same code; gpu_duty 1.0 (user: "use full GPU"; the duty cycle only inserts sleeps, it does not change training). Analysis: all GEOID numbers (Table IV, Figs. 6-7, text, abstract, tol_check) recomputed over seeds 0-4 by the same scripts (seed globs instead of range(3)). Decision rules unchanged: R = events with change >= 0; >1000 flood px; tolerance 0.01. Hypotheses re-tested on 5 seeds: G-H1 suppression improves most GEOID test events and worsens none by >0.01; G-H2 conditioning > suppression in pooled IoU; G-H3 suppression adds to pre-event (raw and matched) with event-level CI excluding 0; G-H4 wrong-chip conditioning ~ event-only; G-H5 matched does not repair GEOID failures. Reporting: if any 3-seed conclusion changes on 5 seeds, the paper states both. No other change to the paper in this round.
+```
+
+```
+2026-12-05 (03:10) PRE-REGISTRATION - (A) classical change-detection baseline (CPU, no training); (B) ImpactMesh MoCo ResNet-50 missing arms (GPU).
+Written before any code change or run. Results go to v17 whatever they show.
+(A) Script cd_baseline.py, no learning, no labels used to set thresholds. Datasets/splits: Kuro Siwo official test (10 events) and all 43 events (CV pool); GEOID-Flood test (74 scored events), held-out (9) and strictly unseen test events (36). Band VV (VH reported as secondary). Pre-event image: Kuro Siwo first pre-event (SL1), GEOID pre image. Invalid pixels (non-finite or <= -30 dB) excluded from thresholds and predicted no-flood; label 3 ignored.
+ Methods: O = event-image Otsu (dark = water -> flood); CD = log-ratio change detection: flood = (event - pre [dB] below the Otsu threshold of the log-ratio) AND (event below the Otsu threshold of the event image); CDm = CD with the pre image shifted by the per-event q75 shift already used for matched stacking (pre_shift_q75.json). Thresholds per chip and, separately, per event (Otsu over pixels of up to 200 random valid chips of the event, seed 0, as the matching estimator). Each with and without WorldCover suppression (WC==80 -> no flood). Metric: pooled flood IoU, event-macro IoU (events >1000 flood px on GEOID, >0 on Kuro Siwo as tol_check).
+ C-H1: every classical configuration scores below the learned event-only model in pooled flood IoU on every split.
+ C-H2: CD beats O (temporal context helps classical mapping too) in pooled flood IoU on every split, for the better of per-chip/per-event thresholds.
+ C-H3: WorldCover suppression raises O clearly more than CD (change detection already discards water present before the event, so the map adds less once temporal context is used).
+(B) flood_r50.py gains --sup (also scores the same model with the WC veto at prediction time; base predictions unchanged) and --prem (pre-event image shifted per event by q75 shift, im_preshift.py, mirroring geoid_preshift.py; event = EMSR id). New outputs in results_r50sup/, originals untouched. Arms x seeds 0-6: moco S2 --sup (event-only + suppression), moco S21 --sup (pre-event + suppression), moco S21 --prem --sup (matched + suppression). 21 runs, gpu_duty 1.0, run_low.py.
+ I-H1: suppression raises pooled flood IoU of the event-only model on all 7 seeds and improves most test events (scratch U-Net: +0.051).
+ I-H2: suppression on top of the pre-event model adds >= 0 pooled (no strong prior: GEOID yes, Kuro Siwo no).
+ I-H3: matched pre-event pooled >= raw pre-event pooled; the raw worst event (-0.163) is repaired only if its |VV shift| > 3 dB.
+ Reproducibility check: new event-only/pre-event base runs vs stored results_r50 runs (same seeds/chips); GPU nondeterminism may differ - report the difference. Suppression and +sup deltas use the same model without suppression; matched vs event-only uses the stored event-only runs (as Kuro Siwo official rows).
 ```

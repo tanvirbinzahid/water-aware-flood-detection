@@ -22,13 +22,19 @@ Every script, grouped by role. Shared modules are imported by the scripts above 
 - `build_im_cache.py`
 - `im_worldcover.py`
 - `im_wc_trainval.py`
+- `im_preshift.py`
 
 ## Training
 - `flood_ks.py`
 - `flood_geoid.py`
 - `flood_im3.py`
+- `flood_r50.py`
 - `flood_wcin.py`
 - `flood_tm.py`
+
+## Classical baseline (no learning)
+- `cd_baseline.py`
+- `cd_summary.py`
 
 ## Brightness matching
 - `match_select.py`
@@ -45,6 +51,8 @@ Every script, grouped by role. Shared modules are imported by the scripts above 
 - `summ_tm.py`
 - `anomaly_diag.py`
 - `tol_check.py`
+- `v9_im_r50.py`
+- `im_r50sup_summary.py`
 
 ## Figures
 - `figstyle_jstars.py`
@@ -67,6 +75,7 @@ Every script, grouped by role. Shared modules are imported by the scripts above 
 - `queue_cv.sh`
 - `queue_geoid.sh`
 - `queue_geoid_s34.sh`
+- `queue_im_r50sup.sh`
 - `queue_tgrs.sh`
 - `queue_viz.sh`
 
@@ -88,3 +97,5 @@ Every script, grouped by role. Shared modules are imported by the scripts above 
 - `results/results_tm/`
 - `results/results_im3/`
 - `results/results_im3b/`
+- `results/results_r50/`
+- `results/results_r50sup/`
