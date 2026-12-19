@@ -138,3 +138,30 @@ Written before any code change or run. Results go to v17 whatever they show.
  I-H3: matched pre-event pooled >= raw pre-event pooled; the raw worst event (-0.163) is repaired only if its |VV shift| > 3 dB.
  Reproducibility check: new event-only/pre-event base runs vs stored results_r50 runs (same seeds/chips); GPU nondeterminism may differ - report the difference. Suppression and +sup deltas use the same model without suppression; matched vs event-only uses the stored event-only runs (as Kuro Siwo official rows).
 ```
+
+```text
+2026-12-19 (01:38) PRE-REGISTRATION - TerraMind-base + matched pre-event (TGRS round). Written before any code change or run; results go to
+  the TGRS version whatever they show.
+  Motivation: brightness matching (evprem) was designed after studying Kuro Siwo test events 562 and 1111002 and has only been
+  tested with the MoCo ResNet-50 U-Net. TerraMind-base fails on the same two events with the raw pre-event image (seed-mean
+  flood IoU over seeds 0-6: 562 ev 0.684 -> evpre 0.334; 1111002 ev 0.478 -> evpre 0.335). Its evpre arm runs both
+  acquisitions through one shared encoder and concatenates the features (TerraTorch TemporalWrapper, pooling='concat';
+  checked in the installed terratorch/models/utils.py), so this tests matching on a second network and fusion design.
+  Design: flood_tm.py gains --inp evprem = event + first pre-event image shifted per event and band by the existing
+  cache_ks/test_GRD/pre_shift_q75.json (no labels; the same file as the ResNet-50 evprem arm), fed through the same temporal
+  TerraMind model as evpre. Everything else as the stored tm_tmbase_ev/evpre runs: official split, 212 labels, seeds 0-6
+  (same chips and batch order per seed), 2400 steps, batch 8, lr 1e-3 (encoder x0.1), CE + soft Dice, checkpoint on
+  validation flood IoU; WorldCover suppression counts saved as for ev/evpre. CPU threads 4 instead of 2 (user allowance;
+  speed only). Queue: queue_tm_evprem.sh via run_low.py, gpu_duty.txt unchanged.
+  TM-H1 (primary): matching repairs TerraMind's failures. Supported if the seed-mean flood IoU of evprem reaches at least the
+     TerraMind event-only IoU on BOTH events 562 (0.684) and 1111002 (0.478); partly supported if both rise above TerraMind
+     evpre (0.334, 0.335) but at least one stays below event-only; not supported otherwise. Prediction: partly supported
+     (as with the ResNet-50: 562 repaired, 1111002 slightly below event-only).
+  TM-H2 (primary): the other eight test events do not get worse: per-event change evprem - evpre (seed mean) >= -0.01 on at
+     least 7 of the 8, and their mean change >= -0.01 (bootstrap 95% CI over the 8 events reported).
+  Secondary (uncorrected, reported whatever the sign): pooled and event-macro flood IoU of evprem vs evpre and vs ev (paired t
+     over the 7 seeds; prediction: pooled within +-0.02 of evpre, event-macro higher than evpre); events improved vs TerraMind
+     event-only (R/10) and worst event; suppression on top of evprem (no prediction).
+  Reporting: a new supplement table appended last (no existing number moves) and one sentence in main Sec. V. If TM-H1 is not
+     supported, the main text narrows the matching claim to the ResNet-50 U-Net.
+```

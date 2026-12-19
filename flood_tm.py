@@ -8,6 +8,9 @@ Inputs (--inp):
   evpre   event + first pre-event image (4 ch)
   evwc    event + WorldCover water (class 80) as a binary channel
   evrand  event + WorldCover water of ANOTHER chip (spatial-information control)
+  evprem  event + first pre-event image matched per event and band by the label-free q75 shift of flood_ks.py --inp evprem
+          (cache_ks/test_GRD/pre_shift_q75.json); same temporal TerraMind model as evpre. Added 2026-12-19 (pre-registered
+          in docs/preregistration.md; the earlier version of this script is in the git history). TORCH_THREADS sets CPU threads.
 Init (--init): rand | moco (SSL4EO-S12 S1 MoCo). Extra non-SAR channels get zero-initialised first-conv weights.
 Test: official Kuro Siwo test split (10 events), all chips. Saves per-event confusion counts for event-level stats,
 plus WorldCover-suppression counts for ev / evpre models (flood logit vetoed where WorldCover = 80).
@@ -35,7 +38,7 @@ TRAIN_ACTS = [130, 470, 555, 118, 174, 324, 421, 554, 427, 518, 502, 498, 497, 4
 VAL_ACTS = [514, 559, 279, 520, 437, 1111003, 1111008]
 TEST_ACTS = [321, 561, 445, 562, 411, 1111002, 277, 1111007, 205, 1111013]
 ap = argparse.ArgumentParser()
-ap.add_argument('--inp', required=True, choices=['ev', 'evpre'])
+ap.add_argument('--inp', required=True, choices=['ev', 'evpre', 'evprem'])
 ap.add_argument('--batch', type=int, default=8)
 ap.add_argument('--init', default='tmbase', choices=['tmbase'])
 ap.add_argument('--seed', type=int, default=0); ap.add_argument('--n', type=int, default=212)
@@ -46,7 +49,7 @@ a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
 tag = f'tm_{a.init}_{a.inp}_n{a.n if a.n > 0 else "all"}_s{a.seed}'; fn = f'{a.out}/{tag}.json'
 if os.path.exists(fn):
     print('exists', fn); raise SystemExit
-torch.set_num_threads(2)
+torch.set_num_threads(int(os.environ.get('TORCH_THREADS', '2')))
 DUTY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gpu_duty.txt')
 def gpu_duty():   # target GPU busy fraction, editable live in gpu_duty.txt (default 0.65)
     try:
@@ -78,8 +81,12 @@ tr = np.sort(np.random.RandomState(1000 + a.seed).permutation(pool)[:a.n]) if a.
 va = np.sort(np.random.RandomState(7).permutation(vpool)[:a.nval])          # same val chips for every run
 te = tpool if not a.test_limit else np.sort(np.random.RandomState(0).permutation(tpool)[:a.test_limit])
 assert not set(ev[tr]) & set(TEST_ACTS + VAL_ACTS) and not set(ev[va]) & set(TEST_ACTS)
-cin = {'ev': 2, 'evpre': 4, 'evpre2': 6, 'evwc': 3, 'evrand': 3, 'evprewc': 5}[a.inp]
-SUP = a.inp in ('ev', 'evpre', 'evpre2')
+cin = {'ev': 2, 'evpre': 4, 'evpre2': 6, 'evwc': 3, 'evrand': 3, 'evprewc': 5, 'evprem': 4}[a.inp]
+SUP = a.inp in ('ev', 'evpre', 'evpre2', 'evprem')
+if a.inp == 'evprem':          # per-chip copy of its event's (VV, VH) shift in dB, as in flood_ks.py (no labels)
+    _sh = json.load(open(f'{C}/test_GRD/pre_shift_q75.json'))
+    SH = np.array([_sh[str(int(e))] for e in ev], np.float32)
+    assert SH.shape == (len(ev), 2) and np.isfinite(SH).all()
 
 
 def batch(X, W, idx, rand_W=None):
@@ -88,6 +95,8 @@ def batch(X, W, idx, rand_W=None):
     parts = [(x[:, 0] - MEAN) / STD]
     if a.inp in ('evpre', 'evpre2', 'evprewc'):
         parts.append((x[:, 1] - MEAN) / STD)
+    if a.inp == 'evprem':
+        parts.append((x[:, 1] + torch.from_numpy(SH[np.asarray(idx)]).to(dev)[:, :, None, None] - MEAN) / STD)
     if a.inp == 'evpre2':
         parts.append((x[:, 2] - MEAN) / STD)
     if a.inp in ('evwc', 'evrand', 'evprewc'):
@@ -125,7 +134,7 @@ class TM(torch.nn.Module):
         return o.output if hasattr(o, 'output') else o
 
 
-model = TM(a.inp == 'evpre').to(dev)
+model = TM(a.inp in ('evpre', 'evprem')).to(dev)
 enc_p = list(model.encoder.parameters()); ids = {id(p) for p in enc_p}; oth_p = [p for p in model.parameters() if id(p) not in ids]
 enc_lr = a.lr * 0.1
 opt = torch.optim.AdamW([dict(params=oth_p, lr=a.lr), dict(params=enc_p, lr=enc_lr)], weight_decay=1e-4)
@@ -175,11 +184,11 @@ if not LAZY:
 
 def fetch(bi):
     if not LAZY:
-        return Xl[bi], Yl[bi], Wl[bi]
+        return Xl[bi], Yl[bi], Wl[bi], tr[bi]
     idx = tr[bi]; o = np.argsort(idx); s_ = idx[o]; inv = np.argsort(o)        # sorted disk reads, original order back
     X = np.asarray(Xtr[s_], dtype=np.float16)[inv]; Y = lab(Ytr[s_])[inv]
     W = (np.asarray(Wtr[s_ if a.inp != 'evrand' else shift(len(Str))(s_)]) == 80)[inv]
-    return torch.from_numpy(X), torch.from_numpy(Y), torch.from_numpy(W)
+    return torch.from_numpy(X), torch.from_numpy(Y), torch.from_numpy(W), idx
 
 
 def draw():                    # same RNG order as the original loop: batch indices, then rotation, then flip
@@ -197,11 +206,13 @@ else:
 best, best_state, hist, t0 = -1, None, [], time.time()
 META = Str; rW_tr = shift(len(Str))
 for step in range(1, a.steps + 1):
-    model.train(); xb, yb, wb, rot, flp = next_batch()
+    model.train(); xb, yb, wb, gidx, rot, flp = next_batch()
     xs = xb.to(dev).float(); y = yb.to(dev).long()
     x = [(xs[:, 0] - MEAN) / STD]
     if a.inp in ('evpre', 'evpre2', 'evprewc'):
         x.append((xs[:, 1] - MEAN) / STD)
+    if a.inp == 'evprem':
+        x.append((xs[:, 1] + torch.from_numpy(SH[gidx]).to(dev)[:, :, None, None] - MEAN) / STD)
     if a.inp == 'evpre2':
         x.append((xs[:, 2] - MEAN) / STD)
     if a.inp in ('evwc', 'evrand', 'evprewc'):

@@ -49,6 +49,8 @@ Every script, grouped by role. Shared modules are imported by the scripts above 
 - `iso_geoid_unseen.py`
 - `summ_tgrs.py`
 - `summ_tm.py`
+- `summ_tm_evprem.py`
+- `check_tm_evprem_seeds.py`
 - `anomaly_diag.py`
 - `tol_check.py`
 - `v9_im_r50.py`
@@ -77,6 +79,7 @@ Every script, grouped by role. Shared modules are imported by the scripts above 
 - `queue_geoid_s34.sh`
 - `queue_im_r50sup.sh`
 - `queue_tgrs.sh`
+- `queue_tm_evprem.sh`
 - `queue_viz.sh`
 
 ## Shared modules
