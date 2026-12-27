@@ -177,9 +177,10 @@ cd PriorWater
 pip install -r requirements.txt
 ```
 
-The versions in `requirements.txt` are the ones used. The ImpactMesh U-Net trains deterministically. The ResNet-50 runs
-use non-deterministic cuDNN kernels: re-training the seven Kuro Siwo event-only models changed flood IoU by 0.024 per
-seed on average (at most 0.052). The SSL4EO-S12 MoCo ResNet-50 weights download through `torchgeo` and TerraMind through
+The versions in `requirements.txt` are the ones used. The ImpactMesh runs repeat exactly, with the U-Net trained from
+scratch and with the ResNet-50 (14 of 14 repeated runs each). The ResNet-50 runs on Kuro Siwo and GEOID-Flood do not,
+most likely because of non-deterministic cuDNN kernels: training the seven Kuro Siwo event-only models again changed
+flood IoU by 0.024 per seed on average (at most 0.052). The SSL4EO-S12 MoCo ResNet-50 weights download through `torchgeo` and TerraMind through
 `terratorch` on first use; set `HF_HUB_OFFLINE=1` once they are cached.
 
 ## Data
@@ -277,8 +278,8 @@ Comparisons beyond the planned primary ones are reported with uncorrected p-valu
 - **JRC Global Surface Water scores are wrong.** `results_im3/v3_refs.json`, `results_im3/v4_refs.json` and
   `results_ks/review_checks.json` contain scores for JRC masks (`jrc50`, `jrc25`, `jrc10`). The masks were read from the
   wrong map tiles in the Northern Hemisphere, so these entries are not valid. The paper does not use them.
-- **ResNet-50 runs do not repeat exactly** (see Installation). Expect differences of a few hundredths in flood IoU per seed,
-  and more for small events.
+- **ResNet-50 runs on Kuro Siwo and GEOID-Flood do not repeat exactly** (see Installation). Expect differences of a few
+  hundredths in flood IoU per seed, and more for small events.
 
 ## Citation
 
