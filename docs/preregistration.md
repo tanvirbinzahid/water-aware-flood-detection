@@ -165,3 +165,54 @@ Written before any code change or run. Results go to v17 whatever they show.
   Reporting: a new supplement table appended last (no existing number moves) and one sentence in main Sec. V. If TM-H1 is not
      supported, the main text narrows the matching claim to the ResNet-50 U-Net.
 ```
+
+---
+
+```text
+## 2026-12-20 G9 (registered before any run): converged full-label check on Kuro Siwo
+Reason: TGRS review point "does the accuracy-vs-reliability trade-off persist in converged, full-data models?" (the
+4,000-step full-label runs of supplement Table S2 see each chip about 1.3 times and omit matched stacking and the
+per-event analysis). Approved by the author (about 2.5 days of GPU time).
+- Runs: flood_ks.py, all 48,617 training chips (--n 0), batch 16, 45,600 steps (~15 epochs), validation every 3,000
+  steps on the fixed 800 validation chips, seeds 0-2; designs ev (also scores WorldCover suppression), evwc, evpre,
+  evprem -> results_ks_conv/, queue_conv.sh (BELOW_NORMAL via run_low.py, gpu_duty 0.65). Summary: summ_conv.py.
+- Reported irrespective of outcome, on the 10 official test events: pooled flood-water IoU (mean +- SD over 3 seeds),
+  event-macro IoU, events improved against event-only (seed-mean change >= 0), worst event, events > 0.01 worse.
+- Expectations (from the 212-label and 4,000-step results): (C1) pooled order matched >= raw pre-event > conditioning >
+  suppression > event-only; (C2) suppression improves >= 9/10 events with no event worse than -0.01; (C3) raw pre-event
+  stays below event-only on events 562 and 1111002, and matching lifts both; (C4) conditioning gains >= +0.08 pooled.
+  Three seeds give direction, not tests; no Holm family is added.
+```
+
+---
+
+```text
+# Plan for the three v10 checks (written 2026-12-27, before any of the runs below)
+
+All three are secondary: outside the fifteen Holm-corrected comparisons, reported whatever their sign.
+
+## 1. Retraining control
+Question: how much of a design's per-event loss against event-only is only the effect of training a second model?
+- Kuro Siwo official split, seeds 0-6: already stored. results_ks (first event-only runs) against results_ks_g8 (same code,
+  seeds, chips, steps, batch; runs differ through nondeterministic GPU kernels). Computed before this plan was written: 40 of
+  70 seed-event pairs lose more than 0.01 (conditioning: 11 of 70, suppression: 0 of 70).
+- GEOID-Flood, seeds 0-4: NEW runs, flood_geoid.py --inp ev, same seeds and chips, to results_v10/geoid_rt.
+- Measures: seed-event pairs and seed-mean events losing more than 0.01 and 0.05; worst change; median absolute change.
+Reading fixed in advance: if retraining alone loses as often as or more often than conditioning, the paper may not present
+single-model losses of conditioning as evidence that conditioning is less reliable than suppression.
+
+## 2. Precision, recall and false alarms
+All designs, from stored confusion counts (no training). Also flood false alarms on events with at most 1,000 flood pixels,
+which the event scores leave out.
+
+## 3. Brightness test
+Question: does a brightness difference between the two dates by itself cause the losses of raw pre-event stacking?
+- Models: raw event+pre-event models. ImpactMesh c3_S21 (10 seeds, saved), Kuro Siwo ks_moco_evpre (seed 0 saved, seeds 1-6
+  retrained with saved weights). Reference: event-only model of the same seed (c3_S2; models_ks/ks_moco_ev via maperr.json).
+- Test-time only: add o = -6, -3, 0, +3, +6 dB to both bands of the pre-event image. Extra arm 'matched': add the label-free
+  per-event shift (event minus pre-event 75th percentile) to the pre-event image, i.e. remove the existing difference.
+- Prediction A (cause added): in events with a small natural VV difference (|shift| <= 1 dB), the change against event-only falls
+  as |o| grows. Prediction B (cause removed): in events above 3 dB, 'matched' raises the IoU of the same raw model.
+- Outcome: per-event flood IoU (events with > 1,000 flood pixels), mean over seeds; sign test / Wilcoxon over events, uncorrected.
+- Matched models are not tested: their input is unchanged by any constant offset, because the shift is recomputed.
+```

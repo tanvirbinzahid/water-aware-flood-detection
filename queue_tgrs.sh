@@ -1,5 +1,5 @@
 #!/bin/bash
-# TGRS-review round (pre-registered in PROGRESS.md 2026-11-22 19:30). One GPU job at a time, low priority, GPU duty from
+# TGRS-review round (pre-registered in docs/preregistration.md 2026-11-22 19:30). One GPU job at a time, low priority, GPU duty from
 # gpu_duty.txt, every job under run_watch.py (15-min silence -> kill + retry). Resumable: finished runs are skipped.
 #  A  eval_maperr.py: map-error sensitivity / false veto / pre-mask suppression on the 7 saved event-only models
 #  B2 evwcshift (translated map), B4 evrandm (water-fraction-matched wrong map), B3 evpm (pre-event-derived mask): 5 seeds

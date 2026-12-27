@@ -1,4 +1,4 @@
-"""Classical (no learning) flood-mapping baselines on Kuro Siwo and GEOID-Flood (pre-registered 2026-12-05 03:10, PROGRESS.md).
+"""Classical (no learning) flood-mapping baselines on Kuro Siwo and GEOID-Flood (pre-registered 2026-12-05 03:10, docs/preregistration.md).
 
 Methods, per band (VV primary, VH secondary), thresholds from Otsu (no labels):
   O    event-image Otsu: flood = event < t_event

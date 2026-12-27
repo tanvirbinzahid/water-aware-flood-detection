@@ -1,5 +1,5 @@
 #!/bin/bash
-# Phase C2 (pre-registered in PROGRESS.md 2026-11-25 02:10): GEOID-Flood v1.0, flood_geoid.py (mirrors flood_ks.py),
+# Phase C2 (pre-registered in docs/preregistration.md 2026-11-25 02:10): GEOID-Flood v1.0, flood_geoid.py (mirrors flood_ks.py),
 # MoCo R50 U-Net, 212 labels, 2400 steps, seeds 0-2; arms ev (+WorldCover suppression, soft/oracle via --extra_sup),
 # evwc, evpre, evprem, evrand. Scored on the test split (AoI-disjoint; shares events with train) and on the held-out set
 # (9 events, temporally and event-disjoint). Waits for queue_cv.sh. GPU smoke test first; aborts if it fails.

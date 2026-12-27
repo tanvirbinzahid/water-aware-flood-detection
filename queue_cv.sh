@@ -1,5 +1,5 @@
 #!/bin/bash
-# Phase C (pre-registered in PROGRESS.md 2026-11-24 00:00): event-grouped 5-fold cross-validation over all 43 Kuro Siwo
+# Phase C (pre-registered in docs/preregistration.md 2026-11-24 00:00): event-grouped 5-fold cross-validation over all 43 Kuro Siwo
 # events (cache_ks/test_GRD/cv_folds.json from ks_cv_folds.py), MoCo R50 U-Net, 212 labels, 2400 steps (n212 recipe),
 # arms ev (+ WorldCover suppression scored on the same model), evwc, evpre, evprem; seeds 0-2. Seed-outer order so
 # partial results are balanced. Waits for queue_tgrs.sh to finish. Same watchdog / low priority / GPU duty as before.

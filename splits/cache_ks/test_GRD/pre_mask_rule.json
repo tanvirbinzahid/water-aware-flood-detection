@@ -1,0 +1,12 @@
+{
+ "band": "VV",
+ "kernel": 1,
+ "vv_thr": -19.0,
+ "vh_thr": -26.0,
+ "train_iou": 0.2975077082732469,
+ "precision": 0.5344748361218741,
+ "recall": 0.40156417730099847,
+ "n_chips": 1500,
+ "worldcover_iou_same_chips": 0.4849873943236986,
+ "note": "VH threshold = VV threshold - 7 dB (fixed offset)"
+}

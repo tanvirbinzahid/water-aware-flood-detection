@@ -1,5 +1,5 @@
 #!/bin/bash
-# GEOID seeds 3-4 (pre-registered in PROGRESS.md 2026-12-05 01:05): same as queue_geoid.sh, seeds 3 4 only, no CV wait.
+# GEOID seeds 3-4 (pre-registered in docs/preregistration.md 2026-12-05 01:05): same as queue_geoid.sh, seeds 3 4 only, no CV wait.
 # MoCo R50 U-Net, 212 labels, 2400 steps, seeds 0-2; arms ev (+WorldCover suppression, soft/oracle via --extra_sup),
 # evwc, evpre, evprem, evrand. Scored on the test split (AoI-disjoint; shares events with train) and on the held-out set
 # (9 events, temporally and event-disjoint). Waits for queue_cv.sh. GPU smoke test first; aborts if it fails.

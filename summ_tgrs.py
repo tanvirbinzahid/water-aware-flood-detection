@@ -1,4 +1,4 @@
-"""Summary of the TGRS-review round (PROGRESS.md 2026-11-22 19:30): CPU only, skips missing inputs.
+"""Summary of the TGRS-review round (docs/preregistration.md 2026-11-22 19:30): CPU only, skips missing inputs.
 (1) results_ks/maperr.json map-error sensitivity; (2) three new input arms; (3) fixed-step label budget.
 Writes results_ks/summ_tgrs.json."""
 import glob

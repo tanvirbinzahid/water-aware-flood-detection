@@ -20,7 +20,7 @@ def pct(v):
     return float(100 * (d[..., 2].sum(1) / np.maximum(d[..., 0].sum(1), 1)).mean())
 sd = lambda x: np.std(x, ddof=1)
 
-fig, (a1, a2) = plt.subplots(1, 2, figsize=(W2, 2.7), gridspec_kw=dict(width_ratios=[1, 1.25]))
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(W2, 2.25), gridspec_kw=dict(width_ratios=[1, 1.25]))
 sh = [0, 4, 8, 16, 32, 64]; vs = ['wc'] + [f'shift{k}' for k in sh[1:]]
 g = [gain(v) for v in vs]; m = np.array([x.mean() for x in g]); e = np.array([sd(x) for x in g]); og = gain('oracle')
 xs = np.arange(len(sh))
@@ -34,9 +34,9 @@ a1.errorbar(xs, m, e, color=AC['sup'], marker='o', ms=4, lw=1.2, capsize=2.5, zo
 a1.set_xticks(xs); a1.set_xticklabels([f'{s}\n({s*10})' for s in sh])
 a1.set_xlabel('map translation, px (m)'); a1.set_ylabel(r'$\Delta$ pooled flood IoU vs. no suppression')
 a1.set_title('(a) Shifted WorldCover map', loc='left'); a1.grid(axis='x', visible=False)
-a1.legend(frameon=False, loc='lower left', fontsize=8)
+a1.set_ylim(-0.043, 0.112); a1.set_yticks([-0.025, 0, 0.025, 0.05, 0.075, 0.1]); a1.legend(frameon=False, loc='lower left', fontsize=8, borderaxespad=0.1)
 
-L = {'wc': 'WorldCover (as is)', 'premask': 'pre-event premask', 'oracle': 'oracle permanent water'}
+L = {'wc': 'WorldCover (as is)', 'premask': 'pre-event water mask', 'oracle': 'oracle permanent water'}
 for k in (1, 2, 4): L[f'erode{k}'] = f'erode {k} px'; L[f'dilate{k}'] = f'dilate {k} px'
 for k in (10, 25, 50): L[f'drop{k}'] = f'drop {k}% of water bodies'
 rows = sorted(((gain(v).mean(), sd(gain(v)), v) for v in L), key=lambda r: r[0])
@@ -52,6 +52,6 @@ a2.set_yticks(ys); a2.set_yticklabels([L[r[2]] for r in rows]); a2.set_xlim(min(
 a2.set_xlabel(r'$\Delta$ pooled flood IoU vs. no suppression'); a2.grid(axis='y', visible=False)
 a2.set_title('(b) Map perturbations (label: % true flood removed)', loc='left')
 fig.tight_layout(pad=0.3, w_pad=1.0)
-save(fig, 'fig3')
+save(fig, 'fig4_map_error')
 print({v: round(gain(v).mean(), 4) for v in L}); print({v: round(pct(v), 2) for v in L})
 print('shift', m.round(4), e.round(4), 'oracle', og.mean())

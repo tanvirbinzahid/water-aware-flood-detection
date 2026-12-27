@@ -20,10 +20,12 @@ North South University, Dhaka, Bangladesh
 <p align="center">
 <a href="#overview">Overview</a> &middot;
 <a href="#results">Results</a> &middot;
+<a href="#repository-structure">Structure</a> &middot;
 <a href="#installation">Installation</a> &middot;
 <a href="#data">Data</a> &middot;
 <a href="#running-the-experiments">Experiments</a> &middot;
 <a href="#reproducing-the-statistics-without-data">Statistics</a> &middot;
+<a href="#known-issues">Known issues</a> &middot;
 <a href="#citation">Citation</a>
 </p>
 
@@ -48,8 +50,8 @@ a rule applied after prediction. This repository compares these options under on
 | Prediction-time suppression | ESA WorldCover water | flood logit set to -inf where the map shows water | no |
 | Controls | wrong-chip, translated, water-matched and oracle maps | extra input channel | yes |
 
-Every design is trained with 212 labelled chips and tested on three benchmarks with three classes (no water, permanent
-water, flood):
+Every design is trained with 212 labelled chips (and, as a check, with all 48,617 Kuro Siwo chips) and tested on three
+benchmarks with three classes (no water, permanent water, flood):
 
 - **Kuro Siwo**: official split with 7 seeds, and 5-fold event-grouped cross-validation over all 43 events
 - **ImpactMesh-Flood**
@@ -57,17 +59,24 @@ water, flood):
 
 ## Results
 
-1. **Best on average is not the same as most reliable.** Suppression gives the smallest average gain but almost never
-   makes an event worse: on the GEOID-Flood test split no event drops by more than 0.01 IoU with suppression, against 2
-   with conditioning, 6 with the raw and 6 with the matched pre-event image (Kuro Siwo cross-validation: 2, 4, 6 and 0
-   of 43). On the 9 held-out floods, pre-event stacking gives the larger average gain.
-2. **A brightness mismatch explains the pre-event failures on Kuro Siwo.** The raw pre-event image loses on events where
-   dry land is more than 3 dB brighter or darker than in the event image. Shifting each event's pre-event image by the
-   difference of 75th percentiles (no labels needed) leaves no event worse than the event-only model. The shift also
-   repairs the same two failing test events for TerraMind-base. It does not fix the GEOID-Flood failures.
-3. **Map and pre-event image complement each other on GEOID-Flood, not on Kuro Siwo.**
-4. **The gain comes from the map's location.** A map from the wrong place helps on no dataset, and the suppression gain
-   shrinks as the map is shifted from 40 m to 640 m.
+1. **Performing best on average does not mean small losses on single events.** Suppression gains the least, but it hardly
+   makes any event worse: on the GEOID-Flood test split no event drops by more than 0.01 IoU, against 2 with
+   conditioning, 6 with the raw and 6 with the matched pre-event image (Kuro Siwo cross-validation: 2, 4, 6 and 0 of
+   43). On the 9 held-out floods, pre-event stacking gives the larger average gain.
+2. **Some of these losses are only training noise.** Training the event-only model a second time with the same seeds and
+   chips lowers 40 of 70 seed-event pairs by more than 0.01 on the official Kuro Siwo split and 113 of 370 on
+   GEOID-Flood. Conditioning lowers 11 and 39, suppression none. The raw pre-event image does fail beyond this noise on
+   Kuro Siwo: two events (562 and 1111002) get worse in all seven seeds.
+3. **A brightness difference between the two images is enough to cause such failures.** Adding 3 or 6 dB to, or taking it
+   from, the pre-event image of trained models lowers flood IoU by 0.07 to 0.30 on ImpactMesh-Flood and by 0.02 to 0.27
+   on Kuro Siwo (mean over the events whose own shift is at most 1 dB). Shifting each event's pre-event image by the
+   difference of 75th percentiles (no labels needed) leaves no Kuro Siwo event worse than the event-only model in
+   cross-validation, and repairs the same two events for TerraMind-base. It does not fix the GEOID-Flood failures.
+4. **Map and pre-event image add up on GEOID-Flood, not on Kuro Siwo.**
+5. **The gain comes from the map's location.** A map from the wrong place helps on no dataset, and the suppression gain is
+   gone when the map is shifted by 320 m.
+6. **With all Kuro Siwo labels** the designs keep their order in pooled IoU, and both suppression and conditioning improve
+   all 10 test events.
 
 Kuro Siwo, 43-event cross-validation (flood-water IoU averaged over events; change against the event-only model with a
 95% interval over events):
@@ -91,26 +100,72 @@ Kuro Siwo, 43-event cross-validation (flood-water IoU averaged over events; chan
 conditioning, a brightness-mismatch event, largest loss from suppression, a typical chip). Numbers are flood-water IoU
 for that chip.*
 
+<details>
+<summary><b>GEOID-Flood test split, 74 events</b> (mean of 5 seeds)</summary>
+
+| Design | Pooled IoU | Mean event IoU | Events improved | Worst event |
+|---|---|---|---|---|
+| Event image only | 0.307 | 0.206 | -- | -- |
+| + WorldCover suppression | 0.374 | 0.252 | 70/74 | -0.003 |
+| + WorldCover conditioning | 0.417 | 0.292 | 67/74 | -0.016 |
+| + Pre-event image, raw | 0.414 | 0.289 | 63/74 | -0.066 |
+| + Pre-event image, matched | 0.420 | 0.291 | 63/74 | -0.063 |
+
+</details>
+
+<details>
+<summary><b>Kuro Siwo with all 48,617 labels, 10 official test events</b> (about 15 epochs, mean of 3 seeds)</summary>
+
+| Design | Pooled IoU | Mean event IoU | Events improved | Worst event |
+|---|---|---|---|---|
+| Event image only | 0.491 | 0.494 | -- | -- |
+| + WorldCover suppression | 0.523 | 0.526 | 10/10 | +0.001 |
+| + WorldCover conditioning | 0.597 | 0.651 | 10/10 | +0.030 |
+| + Pre-event image, raw | 0.617 | 0.579 | 8/10 | -0.223 |
+| + Pre-event image, matched | 0.635 | 0.638 | 9/10 | -0.115 |
+
+</details>
+
 **Which design to use**
 
-| Situation | Recommended design |
-|---|---|
-| The model cannot be retrained | suppression |
-| Retraining is possible, no pre-event image | conditioning |
-| Pre-event image with a dry-land offset of at most 3 dB | matched stacking, plus suppression where the two are complementary |
-| Only chip-level statistics and a large offset | do not stack; use conditioning or suppression |
+| Situation | Best average IoU | Smallest losses on single events |
+|---|---|---|
+| The model cannot be retrained | suppression (the only option) | suppression |
+| Retraining is possible, no pre-event image | conditioning | suppression, if a trained model has to be kept; conditioning causes fewer losses than retraining alone |
+| Pre-event image, brightness shift up to 3 dB | matched stacking; add suppression where the two add up (GEOID-Flood, not Kuro Siwo) | Kuro Siwo: matched stacking; GEOID-Flood and unknown regions: suppression |
+| Pre-event image of the whole event, shift above 3 dB | matched stacking | matched stacking; raw stacking can fail badly |
+| Pre-event image for single chips only | do not stack; use conditioning or suppression | suppression |
+
+The brightness shift is the difference of the 75th percentiles of VV between the two images of an event. It is computed
+without labels (`ks_preshift.py`). The 3 dB threshold was set after looking at the offsets and is not validated on new
+events.
 
 ## Repository structure
 
 ```
-*.py, queue_*.sh   data preparation, training, evaluation and figure scripts (see MANIFEST.md)
-results/           one JSON per training run (pooled and per-event confusion counts) and summary files
-splits/            Kuro Siwo cross-validation folds, per-event matching shifts and the pre-event mask rule
+*.py, queue_*.sh   data preparation, training, evaluation and figure scripts
+results/           one JSON per training run and one or more summary files per experiment
+splits/            cross-validation folds, brightness shift of every event, rule of the pre-event water mask
 docs/              README images and preregistration.md (hypotheses recorded before each experiment)
+MANIFEST.md        one line on every script, results folder and split file
 ```
 
 The scripts sit in the root because they import each other and read paths relative to the working directory
 (`dataset/`, `cache_*/`, `results_*/`). Datasets, caches and model checkpoints are not included.
+
+**Reading the metric files.** A run is called `<benchmark>_<encoder>_<input>_n<labels>_s<seed>.json`, for example
+`ks_moco_evpre_n212_s3.json`. The inputs are `ev` (event image only), `evwc` (conditioning), `evrand` (wrong-chip map),
+`evpre` (raw pre-event image), `evprem` (matched pre-event image) and `evoracle` (true permanent water). Kuro Siwo,
+GEOID-Flood and TerraMind files hold pixel counts per event:
+
+```
+per_event[event][arm][class] = [true positives, false positives, false negatives]
+arm:   base (the model as trained) or sup (the same model with WorldCover suppression)
+class: flood, perm (permanent water) or water (either)
+```
+
+ImpactMesh-Flood files hold the same counts per chip (`per_chip`, in the order of `test_ids`). There `S2` is the event
+image, `S21` the event and pre-event images and `S21m` the matched pair.
 
 ## Installation
 
@@ -151,32 +206,40 @@ Notes on splits:
 Each training script trains one seed of one design and writes a JSON with pooled and per-event confusion counts,
 including the suppressed variant. Finished runs are skipped, so a queue can be restarted after an interruption.
 `run_low.py` starts a queue at low CPU priority, `run_watch.py` restarts a stalled job, and the GPU duty cycle is read
-from `gpu_duty.txt` (default 0.65; write 1.0 for full speed).
+from `gpu_duty.txt` (default 0.65; write 1.0 for full speed). Table and figure numbers are those of the submitted
+manuscript and its supplement (S).
 
-| Experiment | Training | Analysis |
-|---|---|---|
-| Kuro Siwo, official split | `queue_ks.sh`; matched pre-event and oracle: `flood_ks.py --inp evprem\|evoracle --init moco --seed S` | `stats_tgrs.py` |
-| Kuro Siwo, 43-event cross-validation | `queue_cv.sh` | `summ_cv.py` |
-| GEOID-Flood | `queue_geoid.sh` (seeds 0-2) and `queue_geoid_s34.sh` (seeds 3-4) (`flood_geoid.py`) | `summ_geoid.py`, `iso_geoid_unseen.py` |
-| ImpactMesh-Flood | `flood_im3.py`, `flood_wcin.py` | `eval_sup_means.py` |
-| ImpactMesh-Flood, MoCo ResNet-50 (suppression, matched pre-event) | `queue_im_r50sup.sh` (`flood_r50.py --sup [--prem]`; shift: `im_preshift.py`) | `v9_im_r50.py`, `im_r50sup_summary.py` |
-| Classical change-detection baseline (no learning, CPU) | -- | `cd_baseline.py`, `cd_summary.py` |
-| Location controls, map error, label budget | `queue_tgrs.sh` | `eval_maperr.py`, `summ_tgrs.py` |
-| Brightness matching | `match_select.py`, `ks_preshift.py` | `iso_match_ks.py` |
-| Events 1111009 and EMSR273 | -- | `anomaly_diag.py A\|B` |
-| Reliability with a 0.01 tolerance | -- | `tol_check.py` |
-| TerraMind-base on Kuro Siwo | `flood_tm.py --inp ev\|evpre --seed S`; matched pre-event (pre-registered): `queue_tm_evprem.sh` (`flood_tm.py --inp evprem`) | `summ_tm.py`, `summ_tm_evprem.py`, `check_tm_evprem_seeds.py` |
+| Experiment | In the paper | Training | Analysis |
+|---|---|---|---|
+| Kuro Siwo, official split | Tables II, III | `queue_ks.sh`; matched pre-event and oracle: `flood_ks.py --inp evprem\|evoracle --init moco --seed S --save_ckpt --out results_ks_g8` | `stats_tgrs.py` |
+| Kuro Siwo, 43-event cross-validation | Table III, Fig. 3 | `queue_cv.sh` | `summ_cv.py` |
+| GEOID-Flood | Tables IV, S9 | `queue_geoid.sh` (seeds 0-2), `queue_geoid_s34.sh` (seeds 3-4) | `summ_geoid.py`, `iso_geoid_unseen.py` |
+| ImpactMesh-Flood | Table II | `flood_im3.py`, `flood_wcin.py` | `eval_sup_means.py` |
+| ImpactMesh-Flood, ResNet-50 | Table S12 | `queue_im_r50sup.sh` (`flood_r50.py --sup [--prem]`; shift: `im_preshift.py`) | `v9_im_r50.py`, `im_r50sup_summary.py` |
+| All Kuro Siwo labels | Table S37 | `queue_conv.sh` | `summ_conv.py` |
+| Retraining control | Section V-D, Table S39 | event-only models a second time: `flood_ks.py --inp ev --init moco --seed S --extra_sup --save_ckpt --out results_ks_g8` and `flood_geoid.py --inp ev --init moco --seed S --out results_v10/geoid_rt` | `v10_retrain.py` |
+| False alarms and missed flood | Section VI-A, Table S38 | -- | `v10_audit_prec.py` |
+| Brightness test | Section V-E, Table S40 | raw pre-event models with saved weights: `flood_ks.py --inp evpre --init moco --seed S --save_ckpt --out results_v10/ks_raw` (seed 0: `queue_viz.sh`); then `brightness_v10.py --set im\|ks` | `v10_bright_summary.py` |
+| Suppression against conditioning per event; label-free shift | Sections V-D, V-E | -- | `v9_checks.py` |
+| Location controls, map error, label budget | Fig. 4, Tables S3, S6, S14 | `queue_tgrs.sh` | `eval_maperr.py`, `summ_tgrs.py` |
+| Brightness matching | Section V-E, Table S10 | `match_select.py`, `ks_preshift.py` | `iso_match_ks.py`, `summ_iso_match.py` |
+| Difference image | Table S13 | `flood_ks.py --inp evdiff --init moco --seed S --out results_ks_tgrs` | `summ_evdiff.py` |
+| Events improved or worse by more than 0.01 | Fig. 3(a), Fig. S20(a) | -- | `tol_check.py` |
+| Events 1111009 and EMSR273 | Table S11, Section V-H | -- | `anomaly_diag.py A\|B`, `geoid_orbit_check.py` |
+| GEOID-Flood: map agreement, brightness shift | Table S8, Section S2-E | -- | `v8_wc_overlap.py`, `v8_geoid_offsets.py` |
+| Classical baseline (no learning, CPU) | Table S31 | -- | `cd_baseline.py`, `cd_summary.py` |
+| TerraMind-base on Kuro Siwo | Tables S17, S32 | `flood_tm.py --inp ev\|evpre --seed S`; matched pre-event: `queue_tm_evprem.sh` | `summ_tm.py`, `summ_tm_evprem.py`, `check_tm_evprem_seeds.py` |
 
 Figures are written to `paper/figures_jstars/`:
 
 | Figure | Script |
 |---|---|
-| Designs diagram | `fig25_placements2_jstars.py` |
-| Location control and the two difficult events | `fig7_examples.py` |
-| 43-event cross-validation | `fig28_cv_jstars.py` |
-| Five designs on five chips | `queue_viz.sh` (saves seed-0 checkpoints), `viz_predict.py`, `fig6_qual.py` |
-| Map error | `fig27_maperr_jstars.py` |
-| GEOID-Flood IoU and per-event changes | `fig29_geoid_jstars.py`, `fig30_geoid_events_jstars.py` |
+| Fig. 3, per-event changes in the cross-validation | `fig28_cv_jstars.py` |
+| Fig. 4, map errors | `fig27_maperr_jstars.py` |
+| Fig. S3, brightness offset of all 43 events | `fig32_offset_cv_jstars.py` |
+| Fig. S18, location control and the two unusual events | `fig7_examples.py` |
+| Figs. S19 and S20, GEOID-Flood | `fig29_geoid_jstars.py`, `fig30_geoid_events_jstars.py` |
+| Figures of this README | `fig25_placements2_jstars.py`, `fig31_event_deltas_jstars.py`, `queue_viz.sh` with `viz_predict.py` and `fig6_qual.py` |
 
 ## Reproducing the statistics without data
 
@@ -185,19 +248,37 @@ there) and run the summary scripts:
 
 ```bash
 cp -r results/* splits/* .
-python stats_tgrs.py    # Kuro Siwo official split: paired contrasts and event-level intervals
-python summ_geoid.py    # GEOID-Flood
-python summ_tgrs.py     # location controls, map error, label budget
-python summ_tm.py       # TerraMind
-python summ_tm_evprem.py # TerraMind with the matched pre-event image (pre-registered)
-python tol_check.py     # events improved / worsened beyond a tolerance
+python stats_tgrs.py          # Kuro Siwo official split: paired contrasts and event-level intervals
+python summ_geoid.py          # GEOID-Flood
+python summ_conv.py           # all Kuro Siwo labels
+python v10_retrain.py         # retraining control
+python v10_audit_prec.py      # precision, recall, false alarms
+python v10_bright_summary.py  # brightness test
+python v9_checks.py           # suppression against conditioning per event, label-free shift
+python tol_check.py           # events improved or worse beyond a tolerance
+python summ_tgrs.py           # location controls, map error, label budget
+python summ_iso_match.py      # matching with other shifts
+python summ_evdiff.py         # difference image
+python v8_geoid_offsets.py    # brightness shift and gain per GEOID-Flood event
+python summ_tm.py             # TerraMind
+python summ_tm_evprem.py      # TerraMind with the matched pre-event image
+python fig28_cv_jstars.py     # Fig. 3
+python fig27_maperr_jstars.py # Fig. 4
 ```
 
-`summ_cv.py` (which also measures brightness offsets from the images), `eval_sup_means.py` and the chip shares printed by
-`check_tm_evprem_seeds.py` need the prepared datasets.
+`summ_cv.py` (which also measures brightness offsets from the images), `iso_geoid_unseen.py`, `eval_sup_means.py`,
+`geoid_orbit_check.py`, `v8_wc_overlap.py` and the chip shares printed by `check_tm_evprem_seeds.py` need the prepared datasets.
 
 The hypotheses for each round of experiments were written down before the runs (`docs/preregistration.md`).
 Comparisons beyond the planned primary ones are reported with uncorrected p-values.
+
+## Known issues
+
+- **JRC Global Surface Water scores are wrong.** `results_im3/v3_refs.json`, `results_im3/v4_refs.json` and
+  `results_ks/review_checks.json` contain scores for JRC masks (`jrc50`, `jrc25`, `jrc10`). The masks were read from the
+  wrong map tiles in the Northern Hemisphere, so these entries are not valid. The paper does not use them.
+- **ResNet-50 runs do not repeat exactly** (see Installation). Expect differences of a few hundredths in flood IoU per seed,
+  and more for small events.
 
 ## Citation
 
