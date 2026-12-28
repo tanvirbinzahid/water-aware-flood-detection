@@ -1,8 +1,7 @@
-<h1 align="center">PriorWater</h1>
+<h1 align="center">Official Implementation of &ldquo;Does Prior Knowledge of Water Improve Sentinel-1 Flood Mapping?&rdquo;</h1>
 
 <p align="center">
-<b>Does Prior Knowledge of Water Improve Sentinel-1 Flood Mapping?<br>
-Accuracy Versus Per-Event Reliability Across Benchmarks</b>
+<b>Accuracy Versus Per-Event Reliability Across Benchmarks</b>
 </p>
 
 <p align="center">
@@ -29,9 +28,9 @@ North South University, Dhaka, Bangladesh
 <a href="#citation">Citation</a>
 </p>
 
-This is the official code release for the paper *Does Prior Knowledge of Water Improve Sentinel-1 Flood Mapping?
+This is the official implementation of the paper *Does Prior Knowledge of Water Improve Sentinel-1 Flood Mapping?
 Accuracy Versus Per-Event Reliability Across Benchmarks*, submitted to the IEEE Transactions on Geoscience and Remote
-Sensing (TGRS). It contains the training, evaluation, statistics and figure scripts, the split files, the per-run and
+Sensing (TGRS). It contains the scripts for training, evaluation, statistics and figures, the split files, the per-run and
 per-event metrics, and the pre-registration record of the experiments.
 
 ## Overview
@@ -96,7 +95,7 @@ Kuro Siwo, 43-event cross-validation (flood-water IoU averaged over events; chan
 
 <p align="center"><img src="docs/qualitative.png" width="900" alt="Five designs on five Kuro Siwo test chips"></p>
 
-*The five designs on five Kuro Siwo test chips, picked by fixed rules (largest gain from suppression, largest gain from
+*Fig. 4 of the paper in a larger version: the five designs on five Kuro Siwo test chips, picked by fixed rules (largest gain from suppression, largest gain from
 conditioning, a brightness-mismatch event, largest loss from suppression, a typical chip). Numbers are flood-water IoU
 for that chip.*
 
@@ -137,21 +136,25 @@ for that chip.*
 | Pre-event image for single chips only | do not stack; use conditioning or suppression | suppression |
 
 The brightness shift is the difference of the 75th percentiles of VV between the two images of an event. It is computed
-without labels (`ks_preshift.py`). The 3 dB threshold was set after looking at the offsets and is not validated on new
+without labels (`data_prep/ks_preshift.py`). The 3 dB threshold was set after looking at the offsets and is not validated on new
 events.
 
 ## Repository structure
 
 ```
-*.py, queue_*.sh   data preparation, training, evaluation and figure scripts
-results/           one JSON per training run and one or more summary files per experiment
-splits/            cross-validation folds, brightness shift of every event, rule of the pre-event water mask
-docs/              README images and preregistration.md (hypotheses recorded before each experiment)
-MANIFEST.md        one line on every script, results folder and split file
+run_experiments.sh   runs the training and evaluation jobs of one experiment
+data_prep/           turns the downloaded datasets and WorldCover into arrays, brightness shifts and folds
+training/            one training script per dataset or network, and two shared modules
+analysis/            evaluation, statistics and the classical baseline
+figures/             Figs. 3 and 4 and supplement Fig. S9
+results/             one JSON per training run and one or more summary files per experiment
+splits/              cross-validation folds, brightness shift of every event, rule of the pre-event water mask
+docs/                README images and preregistration.md (hypotheses recorded before each experiment)
+MANIFEST.md          one line on every script, results folder and split file
 ```
 
-The scripts sit in the root because they import each other and read paths relative to the working directory
-(`dataset/`, `cache_*/`, `results_*/`). Datasets, caches and model checkpoints are not included.
+Run every script from the repository root, for example `python analysis/summ_geoid.py`. Datasets, caches and model
+checkpoints are not included.
 
 **Reading the metric files.** A run is called `<benchmark>_<encoder>_<input>_n<labels>_s<seed>.json`, for example
 `ks_moco_evpre_n212_s3.json`. The inputs are `ev` (event image only), `evwc` (conditioning), `evrand` (wrong-chip map),
@@ -185,11 +188,12 @@ flood IoU by 0.024 per seed on average (at most 0.052). The SSL4EO-S12 MoCo ResN
 
 ## Data
 
-The datasets are not redistributed here. Each keeps its own licence; see its source.
+The datasets are not redistributed here. Each keeps its own licence; see its source. The preparation scripts are in
+`data_prep/`.
 
 | Dataset | Source | Preparation |
 |---|---|---|
-| Kuro Siwo (labelled GRD) | Hugging Face `orion-ai-lab/Kuro-Siwo-Webdataset` | `ks_download.py test_GRD`, `ks_cache2.py test_GRD`, `ks_worldcover.py test_GRD` |
+| Kuro Siwo (labelled GRD) | Hugging Face `orion-ai-lab/Kuro-Siwo-Webdataset` | `ks_download.py test_GRD`, `ks_cache2.py test_GRD`, `ks_worldcover.py test_GRD`, `ks_wc_match.py` |
 | GEOID-Flood v1.0 | Hugging Face `links-ads/geoid-flood` (layers `s1grd` and `label`) into `dataset/geoid_flood/v1.0` | `geoid_build_cache.py`, `geoid_wc_download.py`, `geoid_wc_align.py` |
 | ImpactMesh-Flood | Hugging Face `ibm-esa-geospatial/ImpactMesh-Flood` into `dataset/ImpactMesh-Flood/` | `im_meta.py`, `build_im_cache.py`, `im_worldcover.py`, `im_wc_trainval.py` |
 | ESA WorldCover 2021 | public S3 bucket, fetched per tile by the scripts above | -- |
@@ -204,43 +208,38 @@ Notes on splits:
 
 ## Running the experiments
 
+```bash
+bash run_experiments.sh cross_validation         # run all jobs of one experiment
+DRY=1 bash run_experiments.sh cross_validation   # only print the commands
+```
+
 Each training script trains one seed of one design and writes a JSON with pooled and per-event confusion counts,
-including the suppressed variant. Finished runs are skipped, so a queue can be restarted after an interruption.
-`run_low.py` starts a queue at low CPU priority, `run_watch.py` restarts a stalled job, and the GPU duty cycle is read
-from `gpu_duty.txt` (default 0.65; write 1.0 for full speed). Table and figure numbers are those of the submitted
-manuscript and its supplement (S).
+including the suppressed variant. Finished runs are skipped, so an experiment can be restarted after an interruption. The
+GPU duty cycle is read from `gpu_duty.txt` (default 0.65; write 1.0 for full speed). The analysis scripts are in
+`analysis/`. Table and figure numbers are those of the submitted manuscript and its supplement (S).
 
-| Experiment | In the paper | Training | Analysis |
+| Experiment | In the paper | `run_experiments.sh` | Analysis |
 |---|---|---|---|
-| Kuro Siwo, official split | Tables II, III | `queue_ks.sh`; matched pre-event and oracle: `flood_ks.py --inp evprem\|evoracle --init moco --seed S --save_ckpt --out results_ks_g8` | `stats_tgrs.py` |
-| Kuro Siwo, 43-event cross-validation | Table III, Fig. 3 | `queue_cv.sh` | `summ_cv.py` |
-| GEOID-Flood | Tables IV, S9 | `queue_geoid.sh` (seeds 0-2), `queue_geoid_s34.sh` (seeds 3-4) | `summ_geoid.py`, `iso_geoid_unseen.py` |
-| ImpactMesh-Flood | Table II | `flood_im3.py`, `flood_wcin.py` | `eval_sup_means.py` |
-| ImpactMesh-Flood, ResNet-50 | Table S12 | `queue_im_r50sup.sh` (`flood_r50.py --sup [--prem]`; shift: `im_preshift.py`) | `v9_im_r50.py`, `im_r50sup_summary.py` |
-| All Kuro Siwo labels | Table S37 | `queue_conv.sh` | `summ_conv.py` |
-| Retraining control | Section V-D, Table S39 | event-only models a second time: `flood_ks.py --inp ev --init moco --seed S --extra_sup --save_ckpt --out results_ks_g8` and `flood_geoid.py --inp ev --init moco --seed S --out results_v10/geoid_rt` | `v10_retrain.py` |
-| False alarms and missed flood | Section VI-A, Table S38 | -- | `v10_audit_prec.py` |
-| Brightness test | Section V-E, Table S40 | raw pre-event models with saved weights: `flood_ks.py --inp evpre --init moco --seed S --save_ckpt --out results_v10/ks_raw` (seed 0: `queue_viz.sh`); then `brightness_v10.py --set im\|ks` | `v10_bright_summary.py` |
-| Suppression against conditioning per event; label-free shift | Sections V-D, V-E | -- | `v9_checks.py` |
-| Location controls, map error, label budget | Fig. 4, Tables S3, S6, S14 | `queue_tgrs.sh` | `eval_maperr.py`, `summ_tgrs.py` |
-| Brightness matching | Section V-E, Table S10 | `match_select.py`, `ks_preshift.py` | `iso_match_ks.py`, `summ_iso_match.py` |
-| Difference image | Table S13 | `flood_ks.py --inp evdiff --init moco --seed S --out results_ks_tgrs` | `summ_evdiff.py` |
-| Events improved or worse by more than 0.01 | Fig. 3(a), Fig. S20(a) | -- | `tol_check.py` |
-| Events 1111009 and EMSR273 | Table S11, Section V-H | -- | `anomaly_diag.py A\|B`, `geoid_orbit_check.py` |
-| GEOID-Flood: map agreement, brightness shift | Table S8, Section S2-E | -- | `v8_wc_overlap.py`, `v8_geoid_offsets.py` |
-| Classical baseline (no learning, CPU) | Table S31 | -- | `cd_baseline.py`, `cd_summary.py` |
-| TerraMind-base on Kuro Siwo | Tables S17, S32 | `flood_tm.py --inp ev\|evpre --seed S`; matched pre-event: `queue_tm_evprem.sh` | `summ_tm.py`, `summ_tm_evprem.py`, `check_tm_evprem_seeds.py` |
+| Kuro Siwo, official split | Tables II, III | `kuro_siwo` | `stats_kuro_siwo.py` |
+| Kuro Siwo, 43-event cross-validation | Table III, Fig. 3 | `cross_validation` | `summ_cv.py` |
+| GEOID-Flood | Tables IV, S9 | `geoid_flood` | `summ_geoid.py`, `iso_geoid_unseen.py` |
+| ImpactMesh-Flood | Tables II, S12 | `impactmesh` | `eval_sup_means.py`, `v9_im_r50.py`, `im_r50sup_summary.py` |
+| The fifteen main comparisons | Section III-E, Table S26 | -- | `holm_main_comparisons.py` |
+| Location controls, map error, label budget | Sections V-B, V-F, Tables S3, S6, S14 | `controls`, `label_budget` | `summ_controls.py` |
+| All Kuro Siwo labels | Table S28 | `all_labels` | `summ_conv.py` |
+| Retraining control | Section V-D, Table S30 | `kuro_siwo`, `retraining` | `v10_retrain.py` |
+| Events improved or worse by more than 0.01; suppression against conditioning | Section V-D, Fig. 3(a) | -- | `tol_check.py`, `v9_checks.py` |
+| Brightness matching | Section V-E, Table S10 | -- | `match_select.py`, `iso_match_ks.py`, `summ_iso_match.py` |
+| Difference image | Section V-E, Table S13 | `controls` | `summ_evdiff.py` |
+| Brightness test | Section V-E, Table S31 | `brightness` | `v10_bright_summary.py` |
+| TerraMind-base on Kuro Siwo | Section V-G, Tables S17, S23 | `terramind` | `summ_tm.py`, `summ_tm_evprem.py` |
+| Classical baseline (no learning, CPU) | Section V-G, Table S22 | -- | `cd_baseline.py`, `cd_summary.py` |
+| GEOID-Flood: map agreement, brightness shift | Sections V-H, VI-A, Table S8 | -- | `v8_wc_overlap.py`, `v8_geoid_offsets.py` |
+| Events 1111009 and EMSR273 | Section V-H, Table S11 | -- | `anomaly_diag.py A\|B`, `geoid_orbit_check.py` |
+| False alarms and missed flood | Section VI-A, Table S29 | -- | `v10_audit_prec.py` |
+| Predictions on five chips | Fig. 4 | `figure4` | -- |
 
-Figures are written to `paper/figures_jstars/`:
-
-| Figure | Script |
-|---|---|
-| Fig. 3, per-event changes in the cross-validation | `fig28_cv_jstars.py` |
-| Fig. 4, map errors | `fig27_maperr_jstars.py` |
-| Fig. S3, brightness offset of all 43 events | `fig32_offset_cv_jstars.py` |
-| Fig. S18, location control and the two unusual events | `fig7_examples.py` |
-| Figs. S19 and S20, GEOID-Flood | `fig29_geoid_jstars.py`, `fig30_geoid_events_jstars.py` |
-| Figures of this README | `fig25_placements2_jstars.py`, `fig31_event_deltas_jstars.py`, `queue_viz.sh` with `viz_predict.py` and `fig6_qual.py` |
+The figure scripts write to `paper/figures/`.
 
 ## Reproducing the statistics without data
 
@@ -249,28 +248,30 @@ there) and run the summary scripts:
 
 ```bash
 cp -r results/* splits/* .
-python stats_tgrs.py          # Kuro Siwo official split: paired contrasts and event-level intervals
-python summ_geoid.py          # GEOID-Flood
-python summ_conv.py           # all Kuro Siwo labels
-python v10_retrain.py         # retraining control
-python v10_audit_prec.py      # precision, recall, false alarms
-python v10_bright_summary.py  # brightness test
-python v9_checks.py           # suppression against conditioning per event, label-free shift
-python tol_check.py           # events improved or worse beyond a tolerance
-python summ_tgrs.py           # location controls, map error, label budget
-python summ_iso_match.py      # matching with other shifts
-python summ_evdiff.py         # difference image
-python v8_geoid_offsets.py    # brightness shift and gain per GEOID-Flood event
-python summ_tm.py             # TerraMind
-python summ_tm_evprem.py      # TerraMind with the matched pre-event image
-python fig28_cv_jstars.py     # Fig. 3
-python fig27_maperr_jstars.py # Fig. 4
+python analysis/stats_kuro_siwo.py         # Kuro Siwo official split: paired contrasts and event-level intervals
+python analysis/holm_main_comparisons.py   # the fifteen main comparisons with Holm correction
+python analysis/summ_geoid.py              # GEOID-Flood
+python analysis/summ_conv.py               # all Kuro Siwo labels
+python analysis/v10_retrain.py             # retraining control
+python analysis/v10_audit_prec.py          # precision, recall, false alarms
+python analysis/v10_bright_summary.py      # brightness test
+python analysis/v9_checks.py               # suppression against conditioning per event, label-free shift
+python analysis/tol_check.py               # events improved or worse beyond a tolerance
+python analysis/summ_controls.py           # location controls, map error, label budget
+python analysis/summ_iso_match.py          # matching with other shifts
+python analysis/summ_evdiff.py             # difference image
+python analysis/v8_geoid_offsets.py        # brightness shift and gain per GEOID-Flood event
+python analysis/summ_tm.py                 # TerraMind
+python analysis/summ_tm_evprem.py          # TerraMind with the matched pre-event image
+python figures/fig3_per_event_cv.py        # Fig. 3
+python figures/figS9_map_errors.py         # supplement Fig. S9
 ```
 
 `summ_cv.py` (which also measures brightness offsets from the images), `iso_geoid_unseen.py`, `eval_sup_means.py`,
-`geoid_orbit_check.py`, `v8_wc_overlap.py` and the chip shares printed by `check_tm_evprem_seeds.py` need the prepared datasets.
+`geoid_orbit_check.py` and `v8_wc_overlap.py` need the prepared datasets.
 
 The hypotheses for each round of experiments were written down before the runs (`docs/preregistration.md`).
+That record is unedited, so it also names job scripts that `run_experiments.sh` now replaces.
 Comparisons beyond the planned primary ones are reported with uncorrected p-values.
 
 ## Known issues
