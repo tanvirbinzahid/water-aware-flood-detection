@@ -175,8 +175,8 @@ image, `S21` the event and pre-event images and `S21m` the matched pair.
 Python 3.12 and one CUDA GPU; every experiment ran on an 8 GB RTX 3050. Install PyTorch for your CUDA version, then
 
 ```bash
-git clone https://github.com/tanvirbinzahid/PriorWater.git
-cd PriorWater
+git clone https://github.com/tanvirbinzahid/water-aware-flood-detection.git
+cd water-aware-flood-detection
 pip install -r requirements.txt
 ```
 
